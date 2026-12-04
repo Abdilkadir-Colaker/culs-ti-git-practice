@@ -33,7 +33,24 @@
   each subset of NFA states reachable from the start, and no others.
   ```
   [nfa]
-  (error "TODO: nfa->dfa"))
+  (def start [(nfa :start)])
+  (def states @{start true})
+  (def accept @{})
+  (def delta @{})
+  (def todo @[start])
+  (while (not (empty? todo))
+    (def S (array/pop todo))
+    (put delta S @{})
+    (when (some |((nfa :accept) $) S)
+      (put accept S true))
+    (each x (keys (nfa :alphabet))
+      (def T (move nfa S x))
+      (put (delta S) x T)
+      (unless (states T)
+        (put states T true)
+        (array/push todo T))))
+  {:states states :alphabet (nfa :alphabet) :start start
+   :accept accept :delta delta})
 
 # Words whose third symbol from the end is `a`, over {a, b}. The 4-state
 # NFA from the spec: q0 loops on a and b, guesses the `a`, counts two more.
