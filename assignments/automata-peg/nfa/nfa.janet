@@ -92,5 +92,24 @@
               :p1 {(chr "b") [:p2]}}})
 
 # Bonus: ε-NFAs for a*b* and for a+ | b+, over {a, b}.
-(def a-star-b-star nil) # TODO (bonus)
-(def a-plus-or-b-plus nil) # TODO (bonus)
+# s0 = reading the a's, s1 = reading the b's; epsilon switches s0 -> s1.
+(def a-star-b-star
+  {:states   {:s0 true :s1 true}
+   :alphabet {(chr "a") true (chr "b") true}
+   :start    :s0
+   :accept   {:s1 true}
+   :delta    {:s0 {(chr "a") [:s0]  :eps [:s1]}
+              :s1 {(chr "b") [:s1]}}})
+
+# t0 = start, epsilon splits into the a-branch (a0, a1) and the b-branch (b0, b1).
+# a0/b0 = no symbol read yet in the branch, a1/b1 = at least one read (accepting).
+(def a-plus-or-b-plus
+  {:states   {:t0 true :a0 true :a1 true :b0 true :b1 true}
+   :alphabet {(chr "a") true (chr "b") true}
+   :start    :t0
+   :accept   {:a1 true :b1 true}
+   :delta    {:t0 {:eps [:a0 :b0]}
+              :a0 {(chr "a") [:a1]}
+              :a1 {(chr "a") [:a1]}
+              :b0 {(chr "b") [:b1]}
+              :b1 {(chr "b") [:b1]}}})
