@@ -4,14 +4,30 @@
 #
 # Choose your own representation of an NFA. `nfa->dfa` returns a DFA in
 # your own task 1 representation, so it runs on the functions imported here.
+# Representation: an NFA uses the same struct as a DFA, but each :delta cell
+# holds a tuple of target states. Epsilon moves are stored under the :eps key.
+# A DFA state built from an NFA is a sorted tuple of NFA states.
 
 (import ../dfa/dfa)
 
+# move: all states reachable from `states` by reading one symbol `sym`.
 (defn- move [nfa states sym]
   (def out @[])
   (each q states
     (array/concat out (or (get-in nfa [:delta q sym]) [])))
   (tuple ;(sort (distinct out))))
+
+# closure: `states` plus every state reachable by epsilon moves alone.
+(defn- closure [nfa states]
+  (def seen @{})
+  (def todo (array ;states))
+  (while (not (empty? todo))
+    (def q (array/pop todo))
+    (unless (seen q)
+      (put seen q true)
+      (each r (or (get-in nfa [:delta q :eps]) [])
+        (array/push todo r))))
+  (tuple ;(sort (keys seen))))
 
 (defn nfa-accepts?
   ```
@@ -19,11 +35,11 @@
   set of states the NFA can be in. A byte outside the alphabet rejects.
   ```
   [nfa input]
-  (var states [(nfa :start)])
+  (var states (closure nfa [(nfa :start)]))
   (var valid true)
   (each ch input
     (if (and valid ((nfa :alphabet) ch))
-      (set states (move nfa states ch))
+      (set states (closure nfa (move nfa states ch)))
       (set valid false)))
   (and valid (truthy? (some |((nfa :accept) $) states))))
 
@@ -33,10 +49,11 @@
   each subset of NFA states reachable from the start, and no others.
   ```
   [nfa]
-  (def start [(nfa :start)])
+  (def start (closure nfa [(nfa :start)]))
   (def states @{start true})
   (def accept @{})
   (def delta @{})
+  # Work list: only subsets reachable from the start are built.
   (def todo @[start])
   (while (not (empty? todo))
     (def S (array/pop todo))
@@ -44,7 +61,7 @@
     (when (some |((nfa :accept) $) S)
       (put accept S true))
     (each x (keys (nfa :alphabet))
-      (def T (move nfa S x))
+      (def T (closure nfa (move nfa S x)))
       (put (delta S) x T)
       (unless (states T)
         (put states T true)
@@ -54,6 +71,7 @@
 
 # Words whose third symbol from the end is `a`, over {a, b}. The 4-state
 # NFA from the spec: q0 loops on a and b, guesses the `a`, counts two more.
+# q0 = still waiting, q1/q2/q3 = read the guessed `a` plus 0/1/2 more symbols.
 (def third-from-end-a
   {:states   {:q0 true :q1 true :q2 true :q3 true}
    :alphabet {(chr "a") true (chr "b") true}
@@ -64,6 +82,7 @@
               :q2 {(chr "a") [:q3]      (chr "b") [:q3]}}})
 
 # Words that end with `ab`, over {a, b}. The 3-state NFA from the spec.
+# p0 = still waiting, p1 = just read the final `a`, p2 = read the final `ab`.
 (def ends-with-ab-nfa
   {:states   {:p0 true :p1 true :p2 true}
    :alphabet {(chr "a") true (chr "b") true}
