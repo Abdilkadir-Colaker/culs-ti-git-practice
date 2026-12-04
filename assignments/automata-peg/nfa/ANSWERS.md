@@ -20,6 +20,6 @@ Answer in a few sentences each, in your own words.
 
 5. Bonus only: what is the ε-closure, and where in `nfa-accepts?` and `nfa->dfa` did you have to apply it?
 
-   Answer: (Skipped — bonus question not attempted.)
+   Answer: The ε-closure of a set of states is the set itself together with every state reachable from it using zero or more consecutive ε-transitions, which I compute using a worklist traversal over `:eps` transitions in `:delta` (using `:eps` as the key works cleanly because it is a keyword rather than a byte, so it never collides with input symbols). In `nfa-accepts?`, I apply `closure` once to the initial state set `[(nfa :start)]` before reading any input, and again immediately after every `move` on an input byte. In `nfa->dfa`, I apply it in the exact same two places: to compute the initial DFA state `start` from `[(nfa :start)]`, and after each `move` on a symbol `x` to form the target subset `T`.
 
 Sources and help used (if any):
