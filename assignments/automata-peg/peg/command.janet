@@ -7,10 +7,20 @@
 
 (def grammar
   (peg/compile
-    ~{:S (some " ")
-      :_ (any " ")
-      # TODO: the other rules from the spec.
-      :main (error (constant "TODO: grammar"))}))
+    ~{:S    (some " ")
+      :_    (any " ")
+      :eow  (> 0 (+ " " -1))
+      :hh   (+ (* (range "01") (range "09")) (* "2" (range "03")))
+      :mm   (* (range "05") (range "09"))
+      :time (/ (* (number :hh) ":" (number :mm) :eow)
+               ,(fn [h m] {:hour h :minute m}))
+      :id   (number (* (range "19") (any (range "09"))))
+      :stop (* "stop" :eow (constant :command) (constant :stop)
+               (? (* :S "at" :eow :S (constant :time) :time)))
+      :done (* "done" :eow (constant :command) (constant :done)
+               :S (constant :id) :id :eow)
+      :cmd  (+ :stop :done)
+      :main (* :_ (/ (group :cmd) ,(fn [xs] (struct ;xs))) :_ -1)}))
 
 (defn parse
   "The command `line` as a dictionary, or nil when it is not a command."
