@@ -1,5 +1,5 @@
 # Run from the repository root: janet labs/janet-dfa/parity.janet
-# Reference solution.
+# Completed: transition table, final-state and accepts?
 
 (def start :even)
 (def transitions
